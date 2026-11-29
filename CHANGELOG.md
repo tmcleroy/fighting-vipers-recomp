@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Android touch controls: a K+G button beside the others, and a layout editor (Controls page of the menu, Edit touch
+  layout): move and resize each button and the stick, set how strong the pad shows, saved on the device. The Controllers
+  page's Menu button text says what applies on a phone.
 - Which controller is which player: the launcher's Controllers page gives each connected gamepad Automatic, Player 1,
   Player 2 or Not used. On a Steam Deck, set its own controls to Not used and two gamepads plugged into it play each
   other. With nothing chosen, gamepads go to the players in the order they were connected, as before.
