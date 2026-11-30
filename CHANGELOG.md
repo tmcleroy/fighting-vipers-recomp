@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.3.0
+
+- The in-game menu is sharp with a Display page shader on: it was drawn at the Saturn's own resolution and blown
+  up, blurry (satrecomp #39).
 - **An icon**: FV in tall chrome arcade lettering in front of a panel of chain-link fence in a red frame with a yellow top rail (the walls round every arena). On macOS, Windows, Linux and Android, on the game's window and the
   launcher's, beside the name in the launcher's top bar and at the left of the in-game menu's top row.
 - **The in-game menu in tabs, and a launcher that shows only what is set before the game starts.** Back, Save state,
