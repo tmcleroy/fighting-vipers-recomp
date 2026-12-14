@@ -68,6 +68,7 @@ stay off in the other modes.
   one key ([more](docs/LAUNCHER.md#controllers)).
 - **A PC that only plays**: the launcher can open with the computer, full screen, straight into a game, and restart or
   shut the computer down from the game's menu, so a stick is all it needs (the launcher's Start up card).
+  It also starts by itself from a command or a frontend ([more](docs/CABINET.md)).
 - **Updates** in the launcher, and a **portable mode** that keeps everything beside the program ([the
   launcher](docs/LAUNCHER.md)).
 
