@@ -37,6 +37,13 @@ stay off in the other modes.
 
 **[More about training mode →](docs/TRAINING.md)**
 
+## Online play
+
+Play someone on another computer, with **rollback**: host from the launcher's Online page and give the other player
+the code it shows, or find a match in the lobby, or send an invitation. Both games start from the beginning with the
+host's saves and settings; each player keeps their own picture and controls. Your router is asked to let the game
+through, as Fightcade does.
+
 ## The picture
 
 - **High resolution**: polygons drawn by your graphics card at the window's resolution, not the Saturn's.

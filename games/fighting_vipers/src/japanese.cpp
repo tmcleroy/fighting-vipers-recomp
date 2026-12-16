@@ -180,41 +180,41 @@ int HoneyClothes() {
 // The table of pictures (0x060867B0: five a character, 20 bytes a name; the arcade's ending and the Portrait
 // viewer show them) has Pandachan's at character 11 and Tokio's (Pepsiman's with him in) at 12, and Honey's at 13
 // and 14. While Honey wears other clothes in arcade mode, 11 and 12 show Honey's own pictures; they are put back
-// as they were after, so that the viewer has them as before.
+// as they were after, so that the viewer has them as before. What is put back is the program's own names (12's as
+// the Pepsiman feature has them, kNames), never a copy kept here: online play's rollbacks put the game's memory
+// back and run frames again, and anything kept outside it would make those frames differ from the other side's.
 constexpr uint32_t kPictures = 0x060867B0, kPicturesPerCharacter = 5;
-std::vector<std::string> g_picturesKept; // (11's and 12's names while they show Honey's)
+constexpr const char *kPandachanPictures[kPicturesPerCharacter] = {"PO_PAN01.BIN", "PO_PAN02.BIN", "PO_PAN03.BIN", "PO_PAN04.BIN",
+                                                                   "PO_PAN04.BIN"};
 
-void SetHoneyPictures(bool honeys) {
+void SetHoneyPictures(bool honeys, bool pepsiman) {
     auto at = [](uint32_t character, uint32_t n) { return kPictures + (character * kPicturesPerCharacter + n) * kNameSize; };
-    auto name = [](uint32_t address) {
-        const uint8_t *p = Ram(address);
-        return p ? std::string(reinterpret_cast<const char *>(p), strnlen(reinterpret_cast<const char *>(p), kNameSize)) : std::string();
-    };
-    auto put = [](uint32_t address, const std::string &text) {
-        if (uint8_t *p = Ram(address); p && text.size() < kNameSize) {
-            std::memset(p, 0, kNameSize);
-            std::memcpy(p, text.data(), text.size());
-        }
-    };
-    if (honeys && g_picturesKept.empty()) {
-        for (uint32_t character : {11u, 12u}) {
-            for (uint32_t n = 0; n < kPicturesPerCharacter; n++) {
-                g_picturesKept.push_back(name(at(character, n)));
-                put(at(character, n), name(at(kHoneyCharacter, n)));
+    for (uint32_t character : {11u, 12u}) {
+        for (uint32_t n = 0; n < kPicturesPerCharacter; n++) {
+            const uint8_t *own = Ram(at(kHoneyCharacter, n));
+            if (!own) {
+                return;
+            }
+            const std::string honey(reinterpret_cast<const char *>(own), strnlen(reinterpret_cast<const char *>(own), kNameSize));
+            if (honey.empty()) {
+                return; // (the program not loaded yet: no table there)
+            }
+            const char *american = kPandachanPictures[n], *japanese = kPandachanPictures[n];
+            for (const Name &name : kNames) {
+                if (character == 12 && name.at == at(character, n)) {
+                    american = name.american, japanese = name.japanese;
+                }
+            }
+            if (honeys) {
+                SetName(at(character, n), honey.c_str(), {american, japanese});
+            } else {
+                SetName(at(character, n), pepsiman ? japanese : american, {honey.c_str()});
             }
         }
-    } else if (!honeys && !g_picturesKept.empty()) {
-        size_t i = 0;
-        for (uint32_t character : {11u, 12u}) {
-            for (uint32_t n = 0; n < kPicturesPerCharacter; n++) {
-                put(at(character, n), g_picturesKept[i++]);
-            }
-        }
-        g_picturesKept.clear();
     }
 }
 
-void SetHoneyClothes(int chosen) {
+void SetHoneyClothes(int chosen, bool pepsiman) {
     for (int i = 0; i < 4; i++) {
         const Clothes &c = chosen ? kClothes[i] : kHoney;
         const Clothes &other = chosen ? kHoney : kClothes[i];
@@ -229,7 +229,7 @@ void SetHoneyClothes(int chosen) {
     // (the Japanese game has them in versus, team battle and training; here in arcade too, where the ending
     // shows the pictures of the character's place in the table of pictures: Honey's own, see SetHoneyPictures)
     const uint8_t mode = Ram(fv::kGameMode) ? *Ram(fv::kGameMode) : 0;
-    SetHoneyPictures(chosen != 0 && mode == fv::kModeArcade);
+    SetHoneyPictures(chosen != 0 && mode == fv::kModeArcade, pepsiman);
     if (mode != fv::kModeArcade && mode != fv::kModeVersus && mode != fv::kModeTeam && mode != fv::kModeTraining) {
         return;
     }
@@ -340,7 +340,7 @@ void JapaneseAfterFrame() {
     const bool pepsiman = On();
     SetProgram(pepsiman);
     SetOptionsPlus(pepsiman);
-    SetHoneyClothes(HoneyClothes());
+    SetHoneyClothes(HoneyClothes(), pepsiman);
 }
 
 void RegisterJapanese() {
