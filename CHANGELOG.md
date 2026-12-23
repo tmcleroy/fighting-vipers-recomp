@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A red close button in the launcher**, always at its top right: with a gamepad, Right along the tabs gets to it. It was
+  there only in full screen, and not in Steam's game mode, so a gamepad alone could not close the launcher.
 - **Text and UI scale** in the launcher, and the launcher and menu in Korean.
 
 ## 0.4.0
