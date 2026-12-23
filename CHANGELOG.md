@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Frame time graph** (off by default): how long this machine works on each frame, as bars against the time the game's own
+  screen gives one, in the top right corner: green with time to spare, yellow, then red at the line where frames begin to
+  drop.
 - **A red close button in the launcher**, always at its top right: with a gamepad, Right along the tabs gets to it. It was
   there only in full screen, and not in Steam's game mode, so a gamepad alone could not close the launcher.
 - **Text and UI scale** in the launcher, and the launcher and menu in Korean.
