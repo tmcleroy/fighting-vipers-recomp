@@ -6,6 +6,8 @@
   a colour wheel or typed as red, green and blue or hex. **Export theme** writes them to a JSON file, which works in any of
   these ports; to import one, put it in the `menu_themes` folder or drop it on the open menu.
 - **Android TV**: the app is listed among a TV's apps, with a picture of its own.
+- **The dummy's replay starts at the recording's start each time**: switched on again, or after a new recording was made, it
+  went on from the middle, where the replay before had been left.
 - **Mono sound** (Sound): left and right played together, the same in both ears, so that with one earbud in nothing is
   missed. Recordings stay stereo.
 - **The game's program opened directly** (not from the launcher) plays with the launcher's saved disc and settings. If the

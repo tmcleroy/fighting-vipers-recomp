@@ -83,6 +83,10 @@ And with it:
 - **Dummy answers now and then**: its counter and its wake-up only one time in two, by chance, so you can't
   learn when it will.
 
+Record and Replay are checked by `make check-dummy` (`games/fighting_vipers/check_dummy.py`), which plays them through in the
+training mode and compares the moves frame by frame. It has to pass before a change to the dummy, the input step or save
+states is merged, and before a release.
+
 ## Practice tools
 
 These work in every mode, not only in training:

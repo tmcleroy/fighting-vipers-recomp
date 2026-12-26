@@ -47,6 +47,8 @@ Windows. Before a pull request that touches the translator, the machine or the g
 
 - `make check`: the interpreter and the translated code must give the same state after every
   frame, and two runs must be alike;
+- `make check-dummy`: the training dummy does again what was recorded (for a change to `src/training.cpp`, the input step
+  or save states);
 - `make check-rewrites`: every hand-written routine against the code it replaces;
 - with every feature off the game must run exactly as before: the same movie must give the same
   hashes (`--movie`, `--hash-log`).

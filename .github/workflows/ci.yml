@@ -25,6 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: tools/audit.sh
+      - run: games/fighting_vipers/check_dummy.py --self-test
       - run: satrecomp/tools/sync-common.sh --check
       - run: satrecomp/tools/sync-toolkit.sh --check
 
