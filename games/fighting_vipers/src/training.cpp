@@ -71,6 +71,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <map>
 #include <string>
 
@@ -363,6 +364,40 @@ namespace {
                                            : Dummy::Off;
     }
 
+    // (checks, games/fighting_vipers/check_dummy.py. FV_DUMMY_AT=FRAME:FEATURE,...: from that frame of fights on, counted by
+    // Frame below as they are run, a loaded state or not, Dummy: record and Dummy: replay are off but the one named
+    // ("off": both).)
+    uint64_t g_fightFrames = 0;
+    void DummyAt() {
+        static const char *const given = getenv("FV_DUMMY_AT");
+        for (const char *at = given; at && *at; at = strchr(at, ',') ? strchr(at, ',') + 1 : nullptr) {
+            const char *name = strchr(at, ':');
+            if (name && strtoull(at, nullptr, 10) == g_fightFrames) {
+                for (const char *feature : {"dummy_record", "dummy_replay"}) {
+                    satrecomp::SetFeatureForNow(feature, strncmp(name + 1, feature, strlen(feature)) == 0);
+                }
+            }
+        }
+    }
+    // (FV_DUMMY_LOG=1: after each such frame, whether they fight, what the dummy is at (Dummy, 9 recording, 10 replaying),
+    // its place in the tape and the tape's length, the input each fighter had, each one's place (across, along and up, 16.16),
+    // whether the dummy is on the right, and what each is doing (fighter::kState))
+    void LogDummy(satrecomp::Guest &g, bool fighting) {
+        static const bool log = getenv("FV_DUMMY_LOG") != nullptr;
+        if (!log || satrecomp::RunningAhead()) {
+            return;
+        }
+        const auto held = [](int player) {
+            const State::Inputs &inputs = g_state.inputs[player];
+            return inputs.count ? inputs.shown[inputs.count - 1] : 0;
+        };
+        const auto place = [&](uint32_t fighter, uint32_t axis) { return static_cast<int32_t>(g.Read32(fighter + fighter::kPosition + axis * 4)); };
+        fprintf(stderr, "dummy-frame %llu fight %d mode %d at %u len %u one %02x two %02x x %d %d z %d %d y %d %d right %d state %08x %08x\n",
+                static_cast<unsigned long long>(g_fightFrames), fighting, static_cast<int>(DummyMode()), g_state.tapeAt, g_tape.taped, held(0), held(1),
+                place(kFighter1, 0), place(kFighter2, 0), place(kFighter1, 2), place(kFighter2, 2), place(kFighter1, 1), place(kFighter2, 1),
+                (g.Read32(kFighter2 + fighter::kFlags) & fighter::kOnTheRight) != 0, g.Read32(kFighter1 + fighter::kState), g.Read32(kFighter2 + fighter::kState));
+    }
+
     // Left and right the other way round (for a fighter on the right, so that the tape holds "towards" as
     // right)
     uint8_t Mirrored(uint8_t bits) {
@@ -469,6 +504,9 @@ namespace {
         const Dummy mode = DummyMode();
         if (mode != Dummy::Record) {
             g_state.recording = false;
+        }
+        if (mode != Dummy::Replay) {
+            g_state.tapeAt = 0; // (switched on again, the replay is from its start)
         }
         if (!g_state.fightSeen || !Fighting(g)) {
             return -1;
@@ -1145,6 +1183,11 @@ void Frame(satrecomp::Guest &g, bool paused) {
         return;
     }
     const bool fighting = Fighting(g);
+    LogDummy(g, fighting);
+    if (!satrecomp::RunningAhead()) {
+        g_fightFrames++;
+        DummyAt();
+    }
     // What each fighter's armour took this frame goes to the other's attack (before the armour is put right
     // for the features that keep it whole)
     const auto armourDamage = [&](int player) {
