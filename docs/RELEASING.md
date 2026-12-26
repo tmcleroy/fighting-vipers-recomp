@@ -10,7 +10,7 @@ disc builds them and attaches them to the draft that the tag opens.
 ## Steps
 
 1. **In a pull request:** set `VERSION`, and move what is under "Unreleased" in `CHANGELOG.md` to a
-   new `## <version>` section. `make audit`, `make check` and `make check-rewrites` pass. Merge.
+   new `## <version>` section. `make audit`, `make check`, `make check-dummy` and `make check-rewrites` pass. Merge.
 2. **Tag** the merged commit on `main` and push the tag:
 
    ```sh

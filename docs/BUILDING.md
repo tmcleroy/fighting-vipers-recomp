@@ -47,6 +47,7 @@ must stay so: they are made from the game.
 | `make check-common` | The copy of recomp-common is the one recorded | no |
 | `tools/ci_smoke.sh` | The game program and the launcher start (what CI runs) | no |
 | `make check` | Interpreter against translated code, state after every frame; two runs alike | yes |
+| `make check-dummy` | The training dummy's Record and Replay: a recording made in training mode comes back as the same moves, frame by frame, from either side | yes |
 | `make check-rewrites` | Each hand-written routine against the code it replaces, call by call | yes |
 
 `make check` and `make check-rewrites` run `check-toolkit` and `check-common` first.
