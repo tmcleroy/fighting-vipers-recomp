@@ -18,6 +18,7 @@
 //   <id>-launcher --play [ID] -- ARGS...               (and ARGS given to the game after the launcher's own)
 //   <id>-launcher --page ID                            (a collection's: opens on that game's page)
 //   <id>-launcher --big-picture                        (a collection's: opens in Big Picture, big_picture.cpp)
+//   <id>-launcher --crt                                (opens in the CRT launcher, crt_launcher.cpp, whatever CRT output is)
 // <ID>_HOME=folder (LAUNCHER_HOME_ENV) uses that folder instead of the player's (settings, launcher.ini; a
 // collection's games each in a folder named by its id in it).
 // portable.txt beside the launcher (on macOS beside the app) keeps the player's folders in user/ there (folders.h).
@@ -314,7 +315,7 @@ int main(int argc, char** argv) {
     bool pressing = false;
     bool play = false, setup = false;
     std::string play_id, page_id;
-    bool big_picture = false;
+    bool big_picture = false, crt = false;
     std::vector<std::string> extra;  // (after --: the game's)
     int width = 980, height = 660;
     bool sized = false;  // (--size: exactly that, as the pictures for a test are)
@@ -342,6 +343,8 @@ int main(int argc, char** argv) {
             page_id = argv[++i];
         } else if (std::strcmp(argv[i], "--big-picture") == 0) {
             big_picture = true;
+        } else if (std::strcmp(argv[i], "--crt") == 0) {
+            crt = true;
         }
     }
     recomp::UseSystemProxy();  // (Windows' proxy, for the curl the launcher and the game start: proxy.h)
@@ -369,6 +372,10 @@ int main(int argc, char** argv) {
         SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_STEAMDECK, "0");
     }
 #endif
+#ifdef __ANDROID__
+    // (the launcher turns with the phone, as its rotation lock allows; the app's own hint, AndroidManifest.xml, is the games')
+    SDL_SetHintWithPriority(SDL_HINT_ORIENTATIONS, "Portrait PortraitUpsideDown LandscapeLeft LandscapeRight", SDL_HINT_OVERRIDE);
+#endif
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, LAUNCHER_GAME_NAME, SDL_GetError(), nullptr);
         return 1;
@@ -381,10 +388,10 @@ int main(int argc, char** argv) {
     int window_width = static_cast<int>(width * scale), window_height = static_cast<int>(height * scale);
     int least_width = static_cast<int>(600 * scale), least_height = static_cast<int>(400 * scale);
     SDL_Rect usable;
-    if (SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &usable)) {
+    if (!sized && SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &usable)) {
         // (opened by a player: three quarters of the screen where that is more, as on a large screen at its own resolution
         // (a 4K one at 100%), where 980 x 660 is a small window in a corner of it; its shape kept)
-        if (!sized && screenshot_prefix.empty()) {
+        if (screenshot_prefix.empty()) {
             const float grow = std::min(usable.w * 0.75f / window_width, usable.h * 0.75f / window_height);
             if (grow > 1.0f) {
                 window_width = static_cast<int>(window_width * grow);
@@ -403,7 +410,11 @@ int main(int argc, char** argv) {
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, LAUNCHER_GAME_NAME, SDL_GetError(), nullptr);
         return 1;
     }
-    SDL_SetWindowMinimumSize(window, least_width, least_height);
+#ifndef __ANDROID__  // (the window there is the screen, either way up)
+    if (!sized) {  // (--size: a picture for a test, of a CRT's 240 lines or a phone held upright)
+        SDL_SetWindowMinimumSize(window, least_width, least_height);
+    }
+#endif
     SDL_SetRenderVSync(renderer, 1);
     SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
 
@@ -426,9 +437,9 @@ int main(int argc, char** argv) {
 
     ui::set_dark(system_dark());
     ui::apply_style(content_scale(window) * saved_ui_scale());
-    // The window shown before the games' programs are asked for their features (App::App), with "Loading games…"
-    // drawn while they answer: a collection's dozens of programs took half a minute on Windows, where each one's first
-    // start is scanned, and the window was not there until they were done. (Pictures: nothing shown, nothing drawn.)
+    // The window shown before the launcher gets its games ready (App::App), with "Loading games…" drawn meanwhile: a
+    // window with nothing drawn in it is black, and with a slow disk or controller it looked like one that had stopped.
+    // (Pictures: nothing shown, nothing drawn.)
     bool closed_while_loading = false;
     std::function<void()> waiting;
     if (screenshot_prefix.empty()) {
@@ -471,6 +482,9 @@ int main(int argc, char** argv) {
     if (screenshot_prefix.empty()) {  // (pictures are taken with nothing put on the screen)
         SDL_ShowWindow(window);
         app.set_interactive();
+    }
+    if (crt) {
+        app.open_crt_launcher();
     }
     if (big_picture) {
         app.open_big_picture();

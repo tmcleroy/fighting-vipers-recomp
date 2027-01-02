@@ -84,6 +84,20 @@ struct Piece {
 int pieces(const std::vector<Piece>& list, const char* between, float size, ImU32 color, ImU32 strong_color, float wrap);
 ImVec2 text_size(const char* value, Font font, float size, float wrap = 0.0f);
 void gap(float value);
+// While it lasts, the buttons, lists and fields drawn stay between these two (the window's points, across): one the line
+// has no room left for goes on a line of its own under it, and none is wider than the line. A phone held upright is
+// narrower than what goes side by side elsewhere.
+class Fit {
+public:
+    Fit(float left, float right);
+    ~Fit();
+    Fit(const Fit&) = delete;
+    Fit& operator=(const Fit&) = delete;
+    float more() const;  // how far down the lines added have gone
+
+private:
+    float left_, right_, more_;
+};
 
 // The arrow keys and a gamepad (as well as the mouse): the last item drawn becomes the one they are on;
 // the ring round that one is shown; whether it is shown; whether it is a gamepad that moves it.

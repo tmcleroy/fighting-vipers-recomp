@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Android: the launcher turns with the phone.** Held upright, every page fits the screen. The phone's rotation lock is
+  respected. The game stays sideways.
+- **CRT launcher**: with CRT output on, the launcher opens on the CRT in 240p, for a stick and buttons alone. Start up's CRT
+  launcher switch turns it off.
+- **Set up buttons asks whose controller first**: it shows the player and the controller's name before the buttons, and waits
+  for a button on it again. A button on another controller chooses that one.
+- **Menu button can be Off** (Controllers page): no gamepad button opens the in-game menu, Start and Select together included.
+  Esc, F1 and a key or button given to Open the menu still do.
 - **Cathode shader** (Shader): Jeffrey Wilbur's slot-mask TV from [nativeshvc](https://github.com/jeff-strutb/nativeshvc). Scanlines
   widen as they brighten, colors keep their brightness, and dithered shadows turn see-through.
 - **CRT output on Linux** (X11: a CRT on Batocera, say): the game makes its own mode at the Saturn's exact rate as it starts, as on
