@@ -199,7 +199,7 @@ void App::library_grid(float width) {
 #ifdef LAUNCHER_UPDATE_REPO
         drawer("##update-drawer", Tr("Update"), update_open_, update_news());
 #endif
-        const bool filtering = library_search_[0] != 0 || !library_series_.empty() || !library_developer_.empty() || !hardware_chosen().empty() || !orientation_chosen().empty() || library_mods_ || library_favorites_;
+        const bool filtering = library_search_[0] != 0 || !library_series_.empty() || !library_developer_.empty() || !hardware_chosen().empty() || !orientation_chosen().empty() || !category_chosen().empty() || library_mods_ || library_favorites_;
         drawer("##filter-drawer", Tr("Filter & Sort"), filter_open_, filtering && !filter_open_);
         line_y += px(28 + 10);
 #ifdef LAUNCHER_UPDATE_REPO
@@ -228,6 +228,7 @@ void App::library_grid(float width) {
                 library_favorites_ = false;
                 prefs_.set("games", "hardware", "");
                 prefs_.set("games", "orientation", "");
+                prefs_.set("games", "category", "");
                 prefs_.set("games", "installed_only", "0");
                 forget_filters();
                 prefs_.save();
@@ -307,6 +308,19 @@ void App::library_grid(float width) {
                     ImGui::PushID(static_cast<int>(100 + i));
                     if (pill("##screen", Tr(ways[i].c_str()), now == ways[i])) {
                         choose(ways[i]);
+                    }
+                    ImGui::PopID();
+                }
+            }
+            // Category: the official releases or the homebrew only, where the collection has both
+            if (categories()) {
+                static const char* const kCategories[][2] = {{"", "All"}, {"official", "Official releases"}, {"homebrew", "Homebrew"}};
+                const std::string now = category_chosen();
+                heading("CATEGORY");
+                for (const auto& one : kCategories) {
+                    ImGui::PushID(one[1]);
+                    if (pill("##category", Tr(one[1]), now == one[0])) {
+                        choose_category(one[0]);
                     }
                     ImGui::PopID();
                 }
@@ -567,8 +581,9 @@ void App::library_grid(float width) {
     // grid off the screen, the first game the only one to be had. Sideways it is beside, and over the grid the pane
     // takes at most half the height.)
     const ImVec2 screen = ImGui::GetMainViewport()->Size;
-    const float avail = std::max(px(160), ImGui::GetContentRegionAvail().y - px(8));
     const bool beside = width >= px(820) || screen.x >= screen.y * 1.3f;
+    // (one over the other need more height than side by side: with the drawers open the page scrolls down to them)
+    const float avail = std::max(px(beside ? 160 : 520), ImGui::GetContentRegionAvail().y - px(8));
     const float pane = beside ? std::round(std::min(px(380), width * 0.34f)) : width;
     const float grid = beside ? width - pane - px(20) : width;
     const float pane_h = beside ? avail : std::round(std::min(px(300), (avail - px(16)) * 0.5f));
@@ -597,9 +612,16 @@ void App::library_grid(float width) {
             const float two_rows = (grid_h - px(8) - gap) / 2 - px(50);
             least = std::min(least, std::max(px(64), std::floor(two_rows / (covers ? 1.5f : 0.58f))));
         }
-        const int columns = std::max(tiny ? 3 : card_size.empty() ? 2 : 1, static_cast<int>((grid - px(12) + gap) / (least + gap)));
-        const float tile_w = std::floor((grid - px(12) - gap * (columns - 1)) / columns);
-        const float picture_h = std::round(tile_w * (covers ? 1.5f : 0.58f));
+        int columns = std::max(tiny ? 3 : card_size.empty() ? 2 : 1, static_cast<int>((grid - px(12) + gap) / (least + gap)));
+        float tile_w = 0.0f, picture_h = 0.0f;
+        for (;; columns++) {
+            tile_w = std::floor((grid - px(12) - gap * (columns - 1)) / columns);
+            picture_h = std::round(tile_w * (covers ? 1.5f : 0.58f));
+            // (under the pane, on a phone held upright: no picture taller than the grid, whatever the size chosen)
+            if (beside || columns >= 4 || picture_h <= avail - pane_h - px(16)) {
+                break;
+            }
+        }
         // (under the picture: its name, its series, how it stands; Extra small: its name smaller, and how it stands)
         const float name_size = tiny ? 14.0f : 18.0f;
         const float tile_h = picture_h + (tiny ? px(50) : px(78));

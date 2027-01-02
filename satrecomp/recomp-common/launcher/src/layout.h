@@ -74,8 +74,9 @@ void row_more(float width, const char* label, const char* detail, float control_
     float bottom = ImGui::GetItemRectMax().y + px(14);
     if (under) {
         ImGui::SetCursorScreenPos(ImVec2(top.x + pad, bottom - px(2)));
+        const ui::Fit fit(top.x + pad, top.x + width - pad);
         control();
-        bottom += px(control_height) + px(12);
+        bottom += px(control_height) + fit.more() + px(12);
     } else {
         float height = bottom - top.y;
         ImGui::SetCursorScreenPos(ImVec2(top.x + width - pad - px(control_width), top.y + std::round((height - px(control_height)) * 0.5f)));

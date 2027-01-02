@@ -50,6 +50,28 @@ float g_scale = 1.0f;
 float g_delta = 0.0f;
 bool g_animating = false;
 bool g_focus_next = false;
+// (Fit: where the controls may be, in the window's points; `right` 0: anywhere)
+float g_fit_left = 0.0f, g_fit_right = 0.0f, g_fit_more = 0.0f;
+
+// A control of this size kept between them: on a line of its own where the one it is on has no room left, and no wider than the line
+void fit(ImVec2& box) {
+    if (g_fit_right <= g_fit_left) {
+        return;
+    }
+    ImVec2 at = ImGui::GetCursorScreenPos();
+    if (at.x > g_fit_left + 1.0f && at.x + box.x > g_fit_right + 1.0f && box.x > g_fit_right - at.x) {
+        const float down = box.y + std::round(10.0f * g_scale);
+        at = ImVec2(g_fit_left, at.y + down);
+        g_fit_more += down;
+        // (a line begun: else what is put beside this one with SameLine would be on the line before)
+        ImGuiWindowTempData& place = ImGui::GetCurrentWindow()->DC;
+        place.IsSameLine = false;
+        place.CurrLineSize = ImVec2(0.0f, 0.0f);
+        place.CurrLineTextBaseOffset = 0.0f;
+        ImGui::SetCursorScreenPos(at);
+    }
+    box.x = std::min(box.x, g_fit_right - at.x);
+}
 int g_frames = 0;
 ImFont* g_fonts[2] = {};
 std::unordered_map<ImGuiID, float> g_values;
@@ -383,6 +405,22 @@ bool gamepad_in_use() {
     return g.NavCursorVisible && g.NavInputSource == ImGuiInputSource_Gamepad;
 }
 
+Fit::Fit(float left, float right) : left_(g_fit_left), right_(g_fit_right), more_(g_fit_more) {
+    g_fit_left = left;
+    g_fit_right = right;
+    g_fit_more = 0.0f;
+}
+
+Fit::~Fit() {
+    g_fit_left = left_;
+    g_fit_right = right_;
+    g_fit_more = more_;
+}
+
+float Fit::more() const {
+    return g_fit_more;
+}
+
 void gap(float value) {
     ImGui::Dummy(ImVec2(0, px(value)));
 }
@@ -424,6 +462,7 @@ bool button(const char* label, Kind kind, float width, bool enabled, float heigh
     push_font(Font::Semibold, font_size);
     ImVec2 label_size = ImGui::CalcTextSize(label, end);
     ImVec2 box(std::max(px(width), label_size.x + px(40)), px(height));
+    fit(box);
     ImRect rect(window->DC.CursorPos, window->DC.CursorPos + box);
     bool hovered = false;
     bool held = false;
@@ -627,6 +666,7 @@ bool dropdown(const char* id_text, const std::vector<std::string>& labels, int& 
     ImGuiWindow* window = ImGui::GetCurrentWindow();
     ImGuiID id = window->GetID(id_text);
     ImVec2 box(px(width), px(36));
+    fit(box);
     ImRect rect(window->DC.CursorPos, window->DC.CursorPos + box);
     bool hovered = false;
     bool held = false;
@@ -845,8 +885,9 @@ bool search_box(const char* id_text, char* buffer, size_t size, const char* hint
 bool text_field(const char* id_text, char* buffer, size_t size, const char* hint, float width) {
     ImGuiWindow* window = ImGui::GetCurrentWindow();
     const Palette& p = palette();
-    ImVec2 origin = window->DC.CursorPos;
     ImVec2 box(px(width), px(36));
+    fit(box);
+    ImVec2 origin = window->DC.CursorPos;
     ImRect rect(origin, origin + box);
     ImGuiID id = window->GetID(id_text);
     bool active = ImGui::GetActiveID() == id;
@@ -937,6 +978,7 @@ bool key_chip(const char* id_text, const char* label, bool capturing, float widt
     ImGuiWindow* window = ImGui::GetCurrentWindow();
     ImGuiID id = window->GetID(id_text);
     ImVec2 box(px(width), px(34));
+    fit(box);
     rect = ImRect(window->DC.CursorPos, window->DC.CursorPos + box);
     bool hovered = false;
     bool held = false;
